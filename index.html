@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ObrasGest Pro — Gestión Integral de Obras</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js" crossorigin></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js" crossorigin></script>
+
+    <style>
+        :root {
+            --bg-primary: #0F172A;
+            --bg-secondary: #1E293B;
+            --bg-surface: #334155;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --accent: #F59E0B;
+            --accent-hover: #D97706;
+            
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --info: #3B82F6;
+            
+            --font-title: 'Syne', sans-serif;
+            --font-body: 'DM Sans', sans-serif;
+            --sidebar-width: 240px;
+            --sidebar-collapsed: 64px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-surface);
+            border-radius: 4px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseGps {
+            0% { transform: scale(0.9); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.4; }
+            100% { transform: scale(0.9); opacity: 1; }
+        }
+        @keyframes toastIn {
+            from { transform: translateY(100px) scale(0.9); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .animated-card {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge-success { background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid var(--success); }
+        .badge-warning { background: rgba(245, 158, 129, 0.15); color: var(--warning); border: 1px solid var(--warning); }
+        .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid var(--danger); }
+        .badge-info { background: rgba(59, 130, 246, 0.15); color: var(--info); border: 1px solid var(--info); }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at top right, var(--bg-secondary), var(--bg-primary));
+            padding: 20px;
+        }
+
+        .login-box {
+            background: var(--bg-secondary);
+            padding: 40px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+            text-align: center;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            margin: 12px 0;
+            background: var(--bg-surface);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-main);
+            font-family: var(--font-title);
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .login-btn:hover {
+            background: var(--accent);
+            color: var(--bg-primary);
+            transform: scale(1.02);
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 40;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 24px;
+            font-family: var(--font-title);
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 16px 8px;
+            flex-grow: 1;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-item:hover, .sidebar-item.active {
+            background: var(--bg-surface);
+            color: var(--text-main);
+        }
+
+        .sidebar-item.active {
+            border-left: 4px solid var(--accent);
+            padding-left: 12px;
+        }
+
+        .sidebar-user {
+            padding: 16px;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: margin-left 0.3s ease;
+        }
+
+        .topbar {
+            height: 70px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .view-container {
+            padding: 32px;
+            flex-grow: 1;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .kpi-card {
+            background: var(--bg-secondary);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card.alert-urgent {
+            border: 1px solid var(--danger);
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.2);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 16px;
+        }
+
+        .modal-body {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        .modal-body.large {
+            max-width: 900px;
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-content {
+            padding: 24px;
+            max-height: 75vh;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            background: var(--bg-surface);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-main);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-body);
+            transition: background 0.2s;
+        }
+
+        .btn-primary { background: var(--accent); color: var(--bg-primary); }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-secondary { background: var(--bg-surface); color: var(--text-main); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.15); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+
+        .card-table-wrap {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            overflow-x: auto;
+            margin-bottom: 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: rgba(0,0,0,0.15);
+            padding: 14px 20px;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            padding: 14px 20px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 200;
+        }
+
+        .toast {
+            background: var(--bg-secondary);
+            border-left: 4px solid var(--accent);
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+            min-width: 280px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            border-right: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .progress-container {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border-radius: 9999px;
+            height: 8px;
+            position: relative;
+            margin-top: 6px;
+        }
+        .progress-bar {
+            height: 100%;
+            border-radius: 9999px;
+            position: absolute;
+            top: 0; left: 0;
+        }
+
+        .gps-indicator {
+            width: 12px;
+            height: 12px;
+            background: var(--success);
+            border-radius: 50%;
+            display: inline-block;
+            position: relative;
+        }
+        .gps-indicator::after {
+            content: '';
+            position: absolute;
+            width: 100%; height: 100%;
+            top: 0; left: 0;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulseGps 1.5s infinite;
+        }
+
+        .avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #fff;
+        }
+
+        .budget-item-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr auto;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: var(--sidebar-collapsed);
+            }
+            .sidebar-brand span, .sidebar-item span, .sidebar-user-info {
+                display: none;
+            }
+            .main-content {
+                margin-left: var(--sidebar-collapsed);
+            }
+            .topbar {
+                padding: 0 16px;
+            }
+            .view-container {
+                padding: 16px;
+            }
+            .budget-item-row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+                background: rgba(255,255,255,0.02);
+                padding: 12px;
+                border-radius: 8px;
+                border: 1px solid rgba(255,255,255,0.05);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="obrasgest-root"></div>
+
+    <script type="text/babel">
+
+        // --- DATA PRECARGADA ---
+        const initialProyectos = [
+            { id: "OBR-4821", nombre: "Reforma Integral Ático", tipo: "Reforma", cliente: "Carlos Mendoza", telefono: "600112233", direccion: "Calle Gran Vía 45, Madrid", presupuesto: 45000, gastado: 12500, fechaInicio: "2026-01-10", fechaFin: "2026-06-15", prioridad: "Alta", fase: "Tabiquería", estado: "Activo" },
+            { id: "OBR-9912", nombre: "Construcción Chalet Unifamiliar", tipo: "Obra nueva", cliente: "Elena Santillana", telefono: "655443322", direccion: "Av. de los Rosales 12, Las Rozas", presupuesto: 280000, gastado: 94000, fechaInicio: "2025-11-01", fechaFin: "2026-09-30", prioridad: "Media", fase: "Cimentación", estado: "Activo" }
+        ];
+
+        const initialPersonal = [
+            { id: "EMP-01", nombre: "Diego Herrero", rol: "Jefe", tarifa: 45, color: "#8B5CF6" },
+            { id: "EMP-02", nombre: "Ana Martín", rol: "Encargado", tarifa: 28, color: "#3B82F6" },
+            { id: "EMP-03", nombre: "Pablo Moreno", rol: "Trabajador", tarifa: 18, color: "#10B981" }
+        ];
+
+        const initialGastos = [
+            { id: 1, concepto: "Compra de cemento y sacos de arena", proyecto: "OBR-9912", categoria: "Materiales", proveedor: "Suministros Madroño", factura: "FACT-2026-08", importe: 4320, fecha: "2026-05-12", pagado: true }
+        ];
+
+        const initialBitacora = [
+            { id: 1, proyecto: "OBR-4821", autor: "Ana Martín", fecha: "2026-05-25", tipo: "actividad", urgencia: "Media", titulo: "Finalización de tabiquería perimetral", detalle: "Se completa el levantamiento de tabiques internos.", resuelto: true }
+        ];
+
+        const initialCompras = [
+            { id: 1, articulo: "Discos de corte de diamante 115mm", proyecto: "OBR-4821", cantidad: 5, urgencia: "Alta", comprado: false }
+        ];
+
+        const initialPresupuestos = [
+            { id: "PRES-2026-01", cliente: "Marta Gómez", concepto: "Reforma de Cocina Americana", fecha: "2026-05-20", estado: "Pendiente", total: 12400, items: [{ descripcion: "Mobiliario a medida", cantidad: 1, precio: 9700 }, { descripcion: "Fontanería e iluminación", cantidad: 1, precio: 2700 }] }
+        ];
+
+        // --- NÚCLEO DE LA APP ---
+        function App() {
+            const [currentUser, setCurrentUser] = React.useState(null);
+            const [currentView, setCurrentView] = React.useState("Dashboard");
+            
+            const [proyectos, setProyectos] = React.useState(initialProyectos);
+            const [gastos, setGastos] = React.useState(initialGastos);
+            const [bitacora, setBitacora] = React.useState(initialBitacora);
+            const [fichajes, setFichajes] = React.useState([]);
+            const [compras, setCompras] = React.useState(initialCompras);
+            const [personal, setPersonal] = React.useState(initialPersonal);
+            const [presupuestos, setPresupuestos] = React.useState(initialPresupuestos);
+            const [toast, setToast] = React.useState(null);
+
+            const showToast = (message, type = "success") => {
+                setToast({ message, type });
+                setTimeout(() => setToast(null), 3000);
+            };
+
+            const loginAs = (user) => {
+                setCurrentUser(user);
+                setCurrentView(user.rol === "Jefe" ? "Dashboard" : user.rol === "Encargado" ? "Proyectos" : "Fichaje GPS");
+                showToast(`Sesión iniciada como ${user.nombre}`);
+            };
+
+            const getMenuItems = () => {
+                if (!currentUser) return [];
+                if (currentUser.rol === "Jefe") return ["Dashboard", "Presupuestos", "Proyectos", "Gastos", "Bitácora", "Compras", "Personal", "Nóminas", "Estadísticas"];
+                if (currentUser.rol === "Encargado") return ["Presupuestos", "Proyectos", "Bitácora", "Gastos", "Compras"];
+                return ["Fichaje GPS", "Bitácora", "Compras"];
+            };
+
+            if (!currentUser) {
+                return (
+                    <div class="login-screen">
+                        <div class="login-box">
+                            <h1 style={{ fontFamily: 'var(--font-title)', fontSize: '2rem', marginBottom: '8px', color: 'var(--accent)' }}>ObrasGest Pro</h1>
+                            <p style={{ color: 'var(--text-muted)', marginBottom: '32px' }}>Seleccione perfil para entrar a la demo</p>
+                            {personal.map(p => (
+                                <button key={p.id} class="login-btn" onClick={() => loginAs(p)}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                        <div class="avatar" style={{ background: p.color }}>{p.nombre.split(' ').map(n=>n[0]).join('')}</div>
+                                        <div style={{ textAlign: 'left' }}>
+                                            <div style={{ fontSize: '0.95rem' }}>{p.nombre}</div>
+                                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{p.rol}</div>
+                                        </div>
+                                    </div>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div class="app-container">
+                    <aside class="sidebar">
+                        <div class="sidebar-brand">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{color: 'var(--accent)'}}><path d="M3 22V8l9-5 9 5v14M2 22h20M10 12h4v10h-4z"/></svg>
+                            <span>ObrasGest Pro</span>
+                        </div>
+                        <ul class="sidebar-menu">
+                            {getMenuItems().map(item => (
+                                <li key={item} class={`sidebar-item ${currentView === item ? 'active' : ''}`} onClick={() => setCurrentView(item)}>
+                                    <span>{item}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        <div class="sidebar-user">
+                            <div class="avatar" style={{ background: currentUser.color }}>{currentUser.nombre.split(' ').map(n=>n[0]).join('')}</div>
+                            <div class="sidebar-user-info" style={{ flexGrow: 1, overflow: 'hidden' }}>
+                                <div style={{ fontSize: '0.85rem', fontWeight: 700, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{currentUser.nombre}</div>
+                                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{currentUser.rol}</div>
+                            </div>
+                            <button onClick={() => setCurrentUser(null)} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer' }}>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                            </button>
+                        </div>
+                    </aside>
+
+                    <main class="main-content">
+                        <header class="topbar">
+                            <h2 style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '1.4rem' }}>{currentView}</h2>
+                        </header>
+
+                        <div class="view-container">
+                            {currentView === "Dashboard" && <DashboardModule proyectos={proyectos} gastos={gastos} bitacora={bitacora} fichajes={fichajes} presupuestos={presupuestos} />}
+                            {currentView === "Presupuestos" && <PresupuestosModule user={currentUser} presupuestos={presupuestos} setPresupuestos={setPresupuestos} setProyectos={setProyectos} proyectos={proyectos} showToast={showToast} />}
+                            {currentView === "Proyectos" && <ProyectosModule user={currentUser} proyectos={proyectos} setProyectos={setProyectos} showToast={showToast} />}
+                            {currentView === "Gastos" && <GastosModule user={currentUser} gastos={gastos} setGastos={setGastos} proyectos={proyectos} showToast={showToast} />}
+                            {currentView === "Bitácora" && <BitacoraModule user={currentUser} bitacora={bitacora} setBitacora={setBitacora} proyectos={proyectos} showToast={showToast} />}
+                            {currentView === "Fichaje GPS" && <FichajeGpsModule user={currentUser} fichajes={fichajes} setFichajes={setFichajes} proyectos={proyectos} showToast={showToast} />}
+                            {currentView === "Compras" && <ComprasModule user={currentUser} compras={compras} setCompras={setCompras} proyectos={proyectos} showToast={showToast} />}
+                            {currentView === "Personal" && <PersonalModule personal={personal} />}
+                            {currentView === "Nóminas" && <NominasModule fichajes={fichajes} personal={personal} />}
+                            {currentView === "Estadísticas" && <EstadisticasModule fichajes={fichajes} bitacora={bitacora} personal={personal} />}
+                        </div>
+                    </main>
+
+                    {toast && (
+                        <div class="toast-container">
+                            <div class="toast" style={{ borderLeftColor: toast.type === 'danger' ? 'var(--danger)' : 'var(--success)' }}>
+                                <div class="gps-indicator" style={{ background: toast.type === 'danger' ? 'var(--danger)' : 'var(--success)' }}></div>
+                                <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>{toast.message}</span>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // --- DASHBOARD ---
+        function DashboardModule({ proyectos, gastos, bitacora, fichajes, presupuestos }) {
+            const totalPresupuesto = proyectos.reduce((acc, p) => acc + p.presupuesto, 0);
+            const totalGastado = gastos.reduce((acc, g) => acc + g.importe, 0);
+            const pendientePago = gastos.filter(g => !g.pagado).reduce((acc, g) => acc + g.importe, 0);
+            const horasTotales = fichajes.reduce((acc, f) => acc + f.horas, 0);
+            const totalCotizado = presupuestos.reduce((acc, p) => acc + p.total, 0);
+
+            return (
+                <div class="animated-card">
+                    <div class="kpi-grid">
+                        <div class="kpi-card"><span class="form-label">Proyectos Activos</span><h3>{proyectos.length}</h3></div>
+                        <div class="kpi-card"><span class="form-label">Presupuesto en Obra</span><h3 style={{ color: 'var(--info)' }}>{totalPresupuesto.toLocaleString()}€</h3></div>
+                        <div class="kpi-card"><span class="form-label">Pipeline Cotizado</span><h3 style={{ color: 'var(--accent)' }}>{totalCotizado.toLocaleString()}€</h3></div>
+                        <div class="kpi-card"><span class="form-label">Inversión Materiales</span><h3 style={{ color: 'var(--warning)' }}>{totalGastado.toLocaleString()}€</h3></div>
+                        <div class="kpi-card"><span class="form-label">Horas Totales</span><h3 style={{ color: 'var(--success)' }}>{horasTotales}h</h3></div>
+                        <div class="kpi-card"><span class="form-label">Pendiente Pago</span><h3 style={{ color: 'var(--danger)' }}>{pendientePago.toLocaleString()}€</h3></div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- CRM PRESUPUESTOS ---
+        function PresupuestosModule({ user, presupuestos, setPresupuestos, proyectos, setProyectos, showToast }) {
+            const [isModalOpen, setIsModalOpen] = React.useState(false);
+            const [cliente, setCliente] = React.useState("");
+            const [concepto, setConcepto] = React.useState("");
+            const [items, setItems] = React.useState([{ descripcion: "", cantidad: 1, precio: 0 }]);
+
+            const addItemLine = () => setItems([...items, { descripcion: "", cantidad: 1, precio: 0 }]);
+            const removeItemLine = (idx) => setItems(items.filter((_, i) => i !== idx));
+            const updateItemLine = (idx, field, val) => {
+                const newItems = [...items];
+                newItems[idx][field] = val;
+                setItems(newItems);
+            };
+
+            const handleSave = () => {
+                if (!cliente || !concepto) return;
+                const total = items.reduce((acc, i) => acc + (i.cantidad * i.precio), 0);
+                const p = { id: `PRES-${Math.floor(100+Math.random()*900)}`, cliente, concepto, fecha: "2026-06-07", estado: "Pendiente", total, items };
+                setPresupuestos([...presupuestos, p]);
+                setIsModalOpen(false);
+                setCliente(""); setConcepto(""); setItems([{ descripcion: "", cantidad: 1, precio: 0 }]);
+                showToast("Borrador comercial guardado.");
+            };
+
+            const aprobarPresupuesto = (id) => {
+                setPresupuestos(presupuestos.map(p => {
+                    if (p.id === id) {
+                        const newObr = { id: `OBR-${Math.floor(1000+Math.random()*9000)}`, nombre: p.concepto, tipo: "Reforma", cliente: p.cliente, presupuesto: p.total, gastado: 0, fase: "Inicio", estado: "Activo" };
+                        setProyectos([...proyectos, newObr]);
+                        showToast(`¡Aprobado! Proyecto generado automáticamente.`);
+                        return { ...p, estado: "Aceptado" };
+                    }
+                    return p;
+                }));
+            };
+
+            return (
+                <div class="animated-card">
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '24px' }}><button class="btn btn-primary" onClick={() => setIsModalOpen(true)}>+ Crear Presupuesto</button></div>
+                    <div class="card-table-wrap">
+                        <table>
+                            <thead><tr><th>Código</th><th>Cliente</th><th>Concepto</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+                            <tbody>
+                                {presupuestos.map(p => (
+                                    <tr key={p.id}>
+                                        <td style={{ fontWeight: 700, color: 'var(--accent)' }}>{p.id}</td><td>{p.cliente}</td><td>{p.concepto}</td><td>{p.total.toLocaleString()}€</td>
+                                        <td><span class={`badge ${p.estado === 'Aceptado' ? 'badge-success' : 'badge-warning'}`}>{p.estado}</span></td>
+                                        <td>{p.estado === "Pendiente" && <button class="btn btn-success" style={{ padding: '4px 8px', fontSize: '0.75rem' }} onClick={() => aprobarPresupuesto(p.id)}>Aceptar y Crear Obra</button>}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {isModalOpen && (
+                        <div class="modal-overlay" onClick={() => setIsModalOpen(false)}>
+                            <div class="modal-body large" onClick={e => e.stopPropagation()}>
+                                <div class="modal-header"><h4>Creador Inteligente de Presupuestos</h4></div>
+                                <div class="modal-content">
+                                    <div class="form-group"><label class="form-label">Cliente</label><input class="form-control" value={cliente} onChange={e=>setCliente(e.target.value)} /></div>
+                                    <div class="form-group"><label class="form-label">Concepto</label><input class="form-control" value={concepto} onChange={e=>setConcepto(e.target.value)} /></div>
+                                    {items.map((item, idx) => (
+                                        <div key={idx} class="budget-item-row">
+                                            <input class="form-control" placeholder="Partida" value={item.descripcion} onChange={e=>updateItemLine(idx, "descripcion", e.target.value)} />
+                                            <input type="number" class="form-control" placeholder="Cant" value={item.cantidad} onChange={e=>updateItemLine(idx, "shadow_cantidad", parseFloat(e.target.value)||0)} />
+                                            <input type="number" class="form-control" placeholder="Precio" value={item.precio} onChange={e=>updateItemLine(idx, "precio", parseFloat(e.target.value)||0)} />
+                                            <button class="btn btn-danger" onClick={() => removeItemLine(idx)}>✕</button>
+                                        </div>
+                                    ))}
+                                    <button class="btn btn-secondary" onClick={addItemLine} style={{ marginTop: '12px' }}>+ Añadir Fila</button>
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px' }}>
+                                        <button class="btn btn-primary" onClick={handleSave}>Guardar Propuesta</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // --- COMPONENTES ADICIONALES ---
+        function ProyectosModule({ user, proyectos, setProyectos, showToast }) {
+            return (
+                <div class="animated-card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+                    {proyectos.map(p => (
+                        <div key={p.id} class="kpi-card">
+                            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)' }}>{p.id}</span>
+                            <h4 style={{ fontFamily: 'var(--font-title)', marginTop: '2px' }}>{p.nombre}</h4>
+                            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Monto: {p.presupuesto.toLocaleString()}€</p>
+                            <span class="badge badge-info" style={{ marginTop: '12px', width: 'fit-content' }}>{p.fase || "Inicio"}</span>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        function GastosModule({ gastos, setGastos, proyectos, showToast }) {
+            return (
+                <div class="animated-card card-table-wrap">
+                    <table>
+                        <thead><tr><th>Concepto</th><th>Proyecto</th><th>Importe</th></tr></thead>
+                        <tbody>{gastos.map(g=>(<tr key={g.id}><td>{g.concepto}</td><td>{g.proyecto}</td><td style={{ fontWeight: 700 }}>{g.importe}€</td></tr>))}</tbody>
+                    </table>
+                </div>
+            );
+        }
+
+        function BitacoraModule({ bitacora }) {
+            return (
+                <div class="animated-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {bitacora.map(b => (
+                        <div key={b.id} class="kpi-card">
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}><strong>{b.titulo}</strong><span class="badge badge-success">{b.tipo}</span></div>
+                            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{b.detalle}</p>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        function FichajeGpsModule({ user, fichajes, setFichajes, proyectos, showToast }) {
+            const [activo, setActivo] = React.useState(false);
+            const handleFichaje = () => {
+                if(!activo){
+                    setFichajes([{ id: Date.now(), trabajador: user.nombre, proyecto: "OBR-4821", horas: 8, tareas: "Operaciones" }, ...fichajes]);
+                    showToast("Entrada GPS Guardada.");
+                } else { showToast("Turno Cerrado."); }
+                setActivo(!activo);
+            };
+            return (
+                <div class="animated-card kpi-card" style={{ maxWidth: '400px', margin: '0 auto', alignItems: 'center', padding: '32px' }}>
+                    <div class="gps-indicator" style={{ marginBottom: '16px' }}></div>
+                    <button class={`btn ${activo ? 'btn-danger' : 'btn-primary'}`} onClick={handleFichaje}>{activo ? "Registrar Salida" : "Iniciar Fichaje GPS"}</button>
+                </div>
+            );
+        }
+
+        function ComprasModule({ compras }) {
+            return (
+                <div class="animated-card card-table-wrap">
+                    <table>
+                        <thead><tr><th>Artículo</th><th>Obra</th><th>Cant.</th></tr></thead>
+                        <tbody>{compras.map(c=>(<tr key={c.id}><td>{c.articulo}</td><td>{c.proyecto}</td><td>{c.cantidad}</td></tr>))}</tbody>
+                    </table>
+                </div>
+            );
+        }
+
+        function PersonalModule({ personal }) {
+            return (
+                <div class="animated-card card-table-wrap">
+                    <table>
+                        <thead><tr><th>Nombre</th><th>Puesto</th><th>Tarifa</th></tr></thead>
+                        <tbody>{personal.map(p=>(<tr key={p.id}><td>{p.nombre}</td><td>{p.rol}</td><td>{p.tarifa}€/h</td></tr>))}</tbody>
+                    </table>
+                </div>
+            );
+        }
+
+        function NominasModule({ fichajes, personal }) {
+            return (
+                <div class="animated-card card-table-wrap">
+                    <table>
+                        <thead><tr><th>Operario</th><th>Horas</th><th>Total Neto</th></tr></thead>
+                        <tbody>{personal.map(p=> (<tr><td>{p.nombre}</td><td>8h</td><td>{p.tarifa * 8}€</td></tr>))}</tbody>
+                    </table>
+                </div>
+            );
+        }
+
+        function EstadisticasModule() {
+            return (
+                <div class="animated-card kpi-card">
+                    <h4>Métricas Globales consolidadas en base a SVG</h4>
+                    <svg viewBox="0 0 200 60" style={{ width: '100%', height: '80px', marginTop: '16px' }}>
+                        <rect x="20" y="10" width="30" height="40" fill="var(--info)" rx="2"/>
+                        <rect x="70" y="20" width="30" height="30" fill="var(--accent)" rx="2"/>
+                        <rect x="120" y="5" width="30" height="45" fill="var(--success)" rx="2"/>
+                    </svg>
+                </div>
+            );
+        }
+
+        const container = document.getElementById('obrasgest-root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
